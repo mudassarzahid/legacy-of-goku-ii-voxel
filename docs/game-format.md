@@ -12,6 +12,28 @@ tools/scripts/probe.sh "roms/Dragon Ball Z - The Legacy of Goku II (USA).gba" fi
 python3 tools/probe/layer_dump.py probe-out/field --frame 5600 --view
 ```
 
+## Intro pictures and indoor items
+
+- The opening time card uses three priority-zero sprites over an opaque BG0 at priority 1.
+  An actor at priority 2 is still in OAM. The white transition likewise keeps a 16×32 actor
+  while all 38,400 output pixels are RGB (222, 222, 222).
+- The fire tableau has no OAM figures. BG1 is a 4×5 rectangle of tiles with indices 0 and 1
+  inside the tiles. The four black RGBA opacity masks cycle every 20 frames in the order
+  `c528d98112b9c4c3`, `76be699909f1a403`, `612e68598bd935fa`, `996a83d38cca6d9a`.
+  BG2 is blended and BG3 fills the screen. The present-day card retains the field heap
+  but only BG3 draws, with one repeated opaque priority-1 tile over the actor.
+- A pickup stays allocated when clipped. The 16×16 book moved from screen (106,105)
+  to (106,162) with the same OBJ tile and world box. In the allocated object, +0x0C
+  holds the tile in its low half, +0x10 the OBJ attributes, +0x14 the ROM graphic
+  descriptor (width, height, attributes), +0x18..24 the world box, +0x28..2C screen
+  coordinates, and +0x30 a ROM placement with world x,y at +8,+12. The bottom of
+  the box equals the sort key at +4. During a southward step the cached coordinates
+  can change before BG scroll. The record disappears on collection.
+- The living room screen extends onto four BG0 cells two columns east of the TV anchor,
+  starting one row above it. The round table top is 34 half-pixel voxels high. Its centre
+  is 4 px west and 7 px south of the shadowed book contact. The unshadowed book ends 29 px
+  north of the cheering actor's foot. The hands reach 26 px high and about 1 px forward.
+
 ## Supported ROMs
 
 | Property | ALFE (USA, primary) | ALFP (Europe) |

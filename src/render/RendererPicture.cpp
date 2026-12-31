@@ -7,6 +7,7 @@
 #include "gba/Decode.h"
 #include "assets/Signature.h"
 #include "render/GlCommon.h"
+#include "render/PictureMask.h"
 #include "render/Renderer.h"
 
 namespace log2v {
@@ -74,9 +75,46 @@ void Renderer::draw_picture_figure(const PropGpu& gpu, float cx, float cy, const
     glViewport(0, 0, width_, height_);
 }
 
+// A silhouette layer identifies the whole composition even when the flames behind it animate.
+bool Renderer::draw_picture_models(const FrameSnapshot& snapshot, const Scene& scene, const ResolvedPalette& pal) {
+    if (assets_->pictures().empty()) return false;
+    for (const BgLayer& layer : scene.layers) {
+        const auto mask = picture_mask(snapshot, layer);
+        if (!mask.key) continue;
+        std::vector<std::pair<const PropOverride*, const PropGpu*>> meshes;
+        for (const auto& part : assets_->pictures()) {
+            const auto& alt = part.extra_anchors;
+            if (part.anchor != mask.key && std::find(alt.begin(), alt.end(), mask.key) == alt.end()) continue;
+            const auto& frames = part.anim_frames;
+            const auto& model = frames.empty() ? part.model : frames[(snapshot.frame / part.anim_ticks) % frames.size()];
+            const auto* gpu = ensure_vox_gpu(*model, part.scale, part.facing_deg, nullptr);
+            if (!gpu) return false;
+            meshes.emplace_back(&part, gpu);
+        }
+        if (meshes.empty()) continue;
+        const std::vector<std::uint32_t> backdrop(kPixels, 0);
+        draw_frame_fullscreen(backdrop.data());
+        ResolvedPalette tint = pal;
+        float depth = meshes.front().first->origin[2];
+        for (const auto& [part, gpu] : meshes) {
+            // Foreground silhouettes stand in front of the fire even where the meshes overlap.
+            if (depth != part->origin[2]) glClear(GL_DEPTH_BUFFER_BIT);
+            depth = part->origin[2];
+            for (int c = 0; c < 3; ++c) {
+                tint.obj_scale[c] = pal.bg_scale[c] * (depth > 0 ? 0.32f : 1.0f);
+                tint.obj_bias[c] = pal.bg_bias[c];
+            }
+            draw_picture_figure(*gpu, mask.cx + part->origin[0], mask.cy + part->origin[1], tint);
+        }
+        return true;
+    }
+    return false;
+}
+
 bool Renderer::draw_picture(const FrameSnapshot& snapshot, const Scene& scene, const RenderOptions& options) {
     if (!assets_ || scene.field || !looks_like_field(snapshot)) return false;
     const ResolvedPalette& pal = palette_resolver_.resolve(snapshot);
+    if (scene.sprites.empty()) return draw_picture_models(snapshot, scene, pal);
     struct Figure {
         const PropGpu* gpu;
         float x, y;
@@ -96,6 +134,10 @@ bool Renderer::draw_picture(const FrameSnapshot& snapshot, const Scene& scene, c
             continue;
         }
         if (s.affine || s.semi_transparent) continue;
+        if (sprite_hidden_by_bg(snapshot, scene, unfaded[i].data(), s.x, s.y, s.w, s.h, s.priority)) {
+            done[i] = true;
+            continue;
+        }
         const auto* pose = assets_->sprite(pixel_signature(unfaded[i].data(), s.w, s.h));
         if (!pose || !pose->model || pose->model->voxels.empty()) continue;
         const PropGpu* gpu = ensure_vox_gpu(*pose->model, pose->scale, pose->facing_deg, nullptr);

@@ -189,7 +189,7 @@ const Renderer::PropGpu* Renderer::menu_item_model(const FrameSnapshot& snapshot
             it->second = pixel_signature(rgba.data(), 16, 16);
         }
     }
-    const std::string* file = it->second ? assets_->sprite_file(it->second) : nullptr;
+    const std::string* file = it->second ? assets_->menu_file(it->second) : nullptr;
     return file ? menu_model(*file, 1.0f) : nullptr;
 }
 

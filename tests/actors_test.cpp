@@ -9,6 +9,7 @@
 #include "gba/Decode.h"
 #include "gba/FieldMemory.h"
 #include "gba/FrameSnapshot.h"
+#include "render/PictureMask.h"
 
 using log2v::FrameSnapshot;
 using log2v::Scene;
@@ -313,6 +314,63 @@ GateFixture make_gate_fixture(std::uint32_t gate_cnt, std::uint16_t gate_tile,
     return f;
 }
 
+void opaque_title_card() {
+    auto f = make_gate_fixture(0, 0xFFFF, 0xFFFF, false);
+    auto& s = f.snap;
+    s.dispcnt = 0x1F40;
+    for (int bg = 0; bg < 4; ++bg) {
+        s.bg[bg].cnt = static_cast<std::uint16_t>(((28 + bg) << 8) | 0x81);
+    }
+    for (int y = 0; y < log2v::kScreenHeight / 8; ++y) {
+        for (int x = 0; x < log2v::kScreenWidth / 8; ++x) {
+            write16(s.vram.data() + 0xF800 + 2 * (y * log2v::kMapTiles + x), 1);
+        }
+    }
+    CHECK(log2v::decode_scene(s).field);
+    std::memset(s.vram.data() + 64, 2, 64);
+    CHECK(!log2v::decode_scene(s).field);
+    write16(s.vram.data() + 0xE800, 2);
+    CHECK(log2v::decode_scene(s).field);
+}
+
+void offscreen_pickup() {
+    auto f = make_gate_fixture(0, 0xFFFF, 0xFFFF, false);
+    auto* obj = f.snap.ewram.data() + f.gate_off;
+    // Replace both fixture blocks with one pickup at screen (140, 162).
+    write32(obj - 8, (f.num_off + 0x18) / 4);
+    write32(obj + 4, 418);
+    write32(obj + 0x0C, 0x1000300);
+    write32(obj + 0x10, 0x40002000);
+    write32(obj + 0x1C, 402);
+    write32(obj + 0x20, 456);
+    write32(obj + 0x24, 418);
+    write32(obj + 0x28, 140);
+    write32(obj + 0x2C, 162);
+    write32(obj + 0x30, 0x08000200);
+    write32(f.rom.data() + 0x100, 16);
+    write32(f.rom.data() + 0x104, 16);
+    write32(f.rom.data() + 0x108, 0x40002000);
+    write32(f.rom.data() + 0x208, 440);
+    write32(f.rom.data() + 0x20C, 402);
+    log2v::FieldMemory mem;
+    log2v::read_field_memory(f.snap, &mem);
+    CHECK(mem.field_sprites.size() == 1);
+    if (!mem.field_sprites.empty()) {
+        const auto& item = mem.field_sprites.front();
+        CHECK(item.x == 140 && item.y == 162 && item.vram_tile == 0x300);
+    }
+    write32(obj + 0x2C, 161);
+    log2v::read_field_memory(f.snap, &mem);
+    CHECK(mem.field_sprites.size() == 1);
+    write32(f.rom.data() + 0x20C, 403);
+    log2v::read_field_memory(f.snap, &mem);
+    CHECK(mem.field_sprites.empty());
+    write32(f.rom.data() + 0x20C, 402);
+    write32(obj + 0x0C, 0xFFFF);
+    log2v::read_field_memory(f.snap, &mem);
+    CHECK(mem.field_sprites.empty());
+}
+
 void broken_vs_standing_level_gate() {
     // Standing gate (+0x10 == 1): both gate and level number synthesize off-screen.
     {
@@ -360,9 +418,36 @@ void broken_vs_standing_level_gate() {
     }
 }
 
+void picture_silhouettes() {
+    FrameSnapshot snapshot{};
+    log2v::BgLayer layer{};
+    layer.enabled = true;
+    layer.filled = 1;
+    layer.entries[0] = 1;
+    snapshot.vram[64] = 1;
+    const auto mask = log2v::picture_mask(snapshot, layer);
+    CHECK(mask.key != 0 && mask.cx == 4 && mask.cy == 4);
+    layer.entries[0] = 0;
+    layer.entries[1] = 2;
+    snapshot.vram[128] = 8;
+    const auto moved = log2v::picture_mask(snapshot, layer);
+    CHECK(mask.key == moved.key && moved.cx == 12);
+    layer.entries[1] |= 0x400;
+    CHECK(mask.key != log2v::picture_mask(snapshot, layer).key);
+    layer.blended = true;
+    CHECK(!log2v::picture_mask(snapshot, layer).key);
+}
+
 }  // namespace
 
 int main() {
+    opaque_title_card();
+    offscreen_pickup();
+    picture_silhouettes();
+    std::vector<std::uint32_t> frame(log2v::kScreenWidth * log2v::kScreenHeight, 0xDEDEDEu);
+    CHECK(log2v::solid_frame(frame.data()));
+    frame.back() ^= 1u;
+    CHECK(!log2v::solid_frame(frame.data()));
     hud_bar_vs_damage_numbers();
     bg_occlusion_and_flips();
     broken_vs_standing_level_gate();

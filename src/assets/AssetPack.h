@@ -81,6 +81,7 @@ struct SpriteOverride {
     // Loaded lazily on first use from model_file:
     std::shared_ptr<const VoxModel> model;
     std::string model_file;
+    std::string menu_file;  // inventory pose when the field model lies flat
     std::string energy_name;  // optional energy=<name> binding without a .vox model
     float facing_deg = 0.0f;  // 0: the model's front faces south (the art's viewer)
     float scale = 1.0f;       // world px per voxel
@@ -124,6 +125,7 @@ struct PropOverride {
     int clear_x0 = 0, clear_y0 = 0, clear_x1 = 0, clear_y1 = 0;  // bounding box of clears
     std::vector<ClearBox> clears;
     bool has_foundation = false;
+    ClearBox light_clear{0, 0, -1, -1};
     ClearBox foundation{};  // blocked ground that shares the level of the foot
     ClearBox paving{0, 0, -1, -1};
     int sample_x = 0, sample_y = 0;  // exposed 2x2 paving, relative to the foot
@@ -279,10 +281,10 @@ public:
     // All frames of a character, loading none.
     std::vector<ActorFrame> actor_frames(std::uint16_t char_id) const;
     const EnergyStyle* energy(const std::string& name) const;
-    // The model a sprite is replaced by, by its file; null when none is.
-    const std::string* sprite_file(std::uint64_t signature) const {
+    const std::string* menu_file(std::uint64_t signature) const {
         const auto it = sprites_.find(signature);
-        return it == sprites_.end() || it->second.model_file.empty() ? nullptr : &it->second.model_file;
+        if (it == sprites_.end() || it->second.model_file.empty()) return nullptr;
+        return it->second.menu_file.empty() ? &it->second.model_file : &it->second.menu_file;
     }
     // A model that was read already; null when it was not.
     std::shared_ptr<const VoxModel> lent_model(const std::string& file) const {
@@ -298,6 +300,7 @@ public:
         const auto it = prop_rules_.find(sig);
         return it == prop_rules_.end() ? nullptr : &it->second;
     }
+    const std::vector<PropOverride>& pictures() const { return pictures_; }
     bool has_props() const { return !props_.empty(); }
     const std::vector<TreeOverride>& trees() const { return trees_; }
     bool has_trees() const { return !trees_.empty(); }
@@ -330,7 +333,7 @@ private:
     mutable std::unordered_map<std::uint64_t, SpriteOverride> sprites_;
     mutable std::unordered_map<std::uint64_t, SpriteOverride> actors_;
     std::map<std::string, EnergyStyle> energies_;  // by folder, or by hero
-    std::vector<PropOverride> props_;
+    std::vector<PropOverride> props_, pictures_;
     std::unordered_map<std::uint64_t, std::vector<std::size_t>> prop_rules_;
     std::vector<TreeOverride> trees_;
     std::vector<ForestOverride> forests_;

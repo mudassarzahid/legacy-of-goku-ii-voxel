@@ -54,7 +54,12 @@ unfaded ROM master palette.
   (`Renderer::draw_flight`).
 - A cutscene that has a field's layers but no walk map is a painted picture (the death screen): its
   layers stay as painted, its figures and glass boxes are models in front of them, and the game's
-  fade covers both (`Renderer::draw_picture`).
+  fade covers both (`Renderer::draw_picture`). Fully covered sprites do not block glass boxes.
+  For sprite-free pictures a matching layer silhouette can replace the composition with animated
+  pack models. Alternate silhouettes share the same fire while each walking pose follows
+  its own mask. Unmatched pictures keep their original art. A single stationary, opaque
+  foreground tile covering the whole screen also uses the picture path with a live field heap.
+- A solid-colour frame covers all models, except during seamless crossings that suppress the fade.
 - `FieldPalette` locates the master palette via `[BG ptr, OBJ ptr, 0x05000200]` (PRAM/EWRAM/ROM
   fallback); per-frame PRAM fits `out = in * scale + bias` for clean black/white fades.
 
@@ -527,6 +532,8 @@ the lifted ground height.
   places occluded walkers on the lower passage and deck walkers above.
 - Depth bias (`uDepthBias = min(8, 2.25 / sin(elevation))`) clears ground relief, zeroed under
   `span=` bridges and behind higher-priority blended light.
+- Off-screen pickups keep their OBJ graphics while their allocated world box, ROM placement,
+  and graphic descriptor agree. The displayed scroll gives their screen position. Visible pickups follow OAM.
 - Off-screen actors and static props synthesize from EWRAM on known terrain (`frontier >= 2`, never
   taking camera focus); broken level gates and their numbers stay hidden once visibility (`+0x10`)
   or tiles clear. Fixtures on left maps stay standing (`note_standing`). Floating 8 px damage

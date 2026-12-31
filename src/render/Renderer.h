@@ -263,6 +263,7 @@ private:
     // RendererPicture.cpp: a cutscene of painted layers, its figures as models; false when it is none.
     bool draw_picture(const FrameSnapshot& snapshot, const Scene& scene, const RenderOptions& options);
     struct PropGpu;
+    bool draw_picture_models(const FrameSnapshot& snapshot, const Scene& scene, const ResolvedPalette& pal);
     void draw_picture_figure(const PropGpu& gpu, float cx, float cy, const ResolvedPalette& pal);
     // RendererFrame.cpp: one voxel frame, step by step. VoxelFrame.h is what the steps hand each other.
     struct VoxelFrame;

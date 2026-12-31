@@ -13,6 +13,9 @@ namespace log2v {
 
 constexpr int kMapTiles = 32;  // one 32x32-tile screen block
 
+// Full-screen fades can leave the field and all its actors in memory.
+bool solid_frame(const std::uint32_t* pixels);
+
 struct BgLayer {
     bool enabled = false;
     int screen_base = 0;   // VRAM byte offset

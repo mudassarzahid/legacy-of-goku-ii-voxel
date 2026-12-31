@@ -23,6 +23,7 @@ bool AssetPack::load(const std::string& dir, std::string* log) {
     energies_.clear();
     actors_.clear();
     props_.clear();
+    pictures_.clear();
     prop_rules_.clear();
     trees_.clear();
     forests_.clear();

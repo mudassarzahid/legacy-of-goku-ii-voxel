@@ -308,6 +308,16 @@ void match_world_props(const WorldMap& world, const AssetPack& pack,
                 clears->push_back(pc);
             }
             matched->push_back({&p, fx, fy, c_begin, clears->size()});
+            const auto& light = p.light_clear;
+            if (light.x1 >= light.x0) {
+                PropClear pc;
+                pc.light_only = true;
+                pc.x0 = fx + light.x0;
+                pc.y0 = fy + light.y0;
+                pc.x1 = fx + light.x1;
+                pc.y1 = fy + light.y1;
+                clears->push_back(pc);
+            }
             if (t_anchor >= 0) read_tiles->push_back(static_cast<std::uint16_t>(t_anchor));
             if (t_confirm >= 0) read_tiles->push_back(static_cast<std::uint16_t>(t_confirm));
         }

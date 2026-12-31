@@ -568,7 +568,9 @@ bool Renderer::draw_flight(const FrameSnapshot& snapshot, const Scene& scene,
 void Renderer::draw(const FrameSnapshot& snapshot, const Scene& scene, const WorldMap& world,
                     const RenderOptions& options, const std::uint32_t* framebuffer) {
     if (terrain_async_ && options.voxel && scene.memory.found) call_cast(scene.memory);
-    if (options.voxel && scene.field && world.valid()) {
+    if (options.voxel && !options.suppress_fade && solid_frame(framebuffer)) {
+        draw_frame_fullscreen(framebuffer);
+    } else if (options.voxel && scene.field && world.valid()) {
         draw_voxel(snapshot, scene, world, options);
     } else {
         if (terrain_async_ && !plans_) prepare_cartridge(snapshot);

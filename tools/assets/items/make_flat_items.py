@@ -602,6 +602,7 @@ def main():
     for model in (album, newspaper, scouter, scouter_note, scouter_part,
                   mathbook, rune, autograph, quest_done):
         save(model.__name__, model())
+    save("mathbook_flat", np.rot90(mathbook(), -1, axes=(1, 2)))
     save("grandpas_key", key(city=False))
     save("city_key", key(city=True))
     save("apt_a_card", card(apt=True, second=False))

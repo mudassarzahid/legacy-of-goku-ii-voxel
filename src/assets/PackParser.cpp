@@ -145,6 +145,7 @@ private:
             {"tile", {&PackParser::tile, true}},       {"sprite", {&PackParser::figure, true}},
             {"actor", {&PackParser::figure, false}},   {"energy", {&PackParser::energy, false}},
             {"aura", {&PackParser::energy, false}},    {"prop", {&PackParser::prop, true}},
+            {"picture", {&PackParser::picture, true}},
             {"tree", {&PackParser::tree, false}},      {"forest", {&PackParser::forest, false}},
             {"cliff", {&PackParser::cliff, false}},    {"dome", {&PackParser::dome, false}},
             {"relief", {&PackParser::relief, true}},   {"forest_tiles", {&PackParser::forest_tiles, false}},
@@ -239,6 +240,7 @@ private:
             return line.fail("actor key must be cid:anim:dir:frame, got '" + line.name + "'");
         }
         SpriteOverride entry;
+        if (line.has("menu")) entry.menu_file = file_of(line.text("menu"));
         if (line.has("model")) entry.model_file = file_of(line.text("model"));
         else if (line.has("energy")) entry.energy_name = line.text("energy");
         else return line.fail(line.kind + " needs model= or energy=");
@@ -278,6 +280,15 @@ private:
             if (!ok) return line.fail(line.kind + " needs shape=, colours r,g,b, size and light above 0");
         }
         pack_.energies_[line.name] = style;
+        return true;
+    }
+
+    bool picture(Line& line) {
+        PropOverride entry;
+        entry.anchor = line.signature;
+        if (!line.has("model")) return line.fail("picture needs model=");
+        if (!prop_match(line, &entry) || !prop_model(line, &entry) || !prop_place(line, &entry)) return false;
+        pack_.pictures_.push_back(std::move(entry));
         return true;
     }
 
@@ -368,6 +379,11 @@ private:
         line.read("ground", &entry->ground_height);
         entry->solid = line.text("solid") == "1";
         if (!line.read_all("foot", {&entry->foot_dx, &entry->foot_dy})) entry->foot_dx = entry->foot_dy = 0;
+        auto& light = entry->light_clear;
+        if (line.has("clear_light") && (!line.read_all("clear_light", {&light.x0, &light.y0, &light.x1, &light.y1}) ||
+                                        light.x0 > light.x1 || light.y0 > light.y1)) {
+            return line.fail("prop clear_light needs x0,y0,x1,y1");
+        }
         auto& base = entry->foundation;
         if (!line.read_all("foundation", {&base.x0, &base.y0, &base.x1, &base.y1}) || base.x0 > base.x1 || base.y0 > base.y1) {
             if (line.has("foundation")) return line.fail("prop foundation must be x0,y0,x1,y1");

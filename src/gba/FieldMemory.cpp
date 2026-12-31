@@ -787,6 +787,39 @@ struct FieldHeap {
         }
     }
 
+    // Pickups keep their OBJ tile while OAM clips them. Both the graphic descriptor and
+    // the placement must still agree with the live object's box.
+    void read_pickups() {
+        for (const Block& b : blocks) {
+            if (b.size < 0x34u || b.size >= 0x100u) continue;
+            const auto* obj = ram + b.addr;
+            if (!rom_pointer(read32(obj)) || obj[8] != 0x28) continue;
+            const auto tile = read16(obj + 0x0C);
+            const auto graphic = read32(obj + 0x14), placement = read32(obj + 0x30);
+            if (tile >= 1024 || !rom_pointer_aligned(graphic, s.rom_size, 16) ||
+                !rom_pointer_aligned(placement, s.rom_size, 16)) continue;
+            const auto* art = s.rom + (graphic - kRomBase);
+            const auto* place = s.rom + (placement - kRomBase);
+            const auto a0 = read16(obj + 0x10), a1 = read16(obj + 0x12);
+            FieldSprite sp;
+            if (read32(art + 8) != read32(obj + 0x10) || (a0 & 0x3F00u) != 0x2000u ||
+                !obj_dims(a0, a1, &sp.w, &sp.h) || read_i32(art) != sp.w || read_i32(art + 4) != sp.h) continue;
+            const int x = read_i32(obj + 0x18), y = read_i32(obj + 0x1C);
+            if (x < 0 || y < 0 || x > 2048 - sp.w || y > 2048 - sp.h ||
+                read_i32(place + 8) != x || read_i32(place + 12) != y ||
+                read_i32(obj + 0x20) != x + sp.w || read_i32(obj + 0x24) != y + sp.h ||
+                read_i32(obj + 4) != y + sp.h) continue;
+            sp.x = x - out->walk_x;
+            sp.y = y - out->walk_y;
+            // The cached screen position can lead the displayed scroll during a step.
+            if (matches_oam(sp.x, sp.y, sp.w, sp.h) || inside_screen(sp.x, sp.y, sp.w, sp.h)) continue;
+            sp.vram_tile = tile;
+            sp.hflip = (a1 & 0x1000u) != 0;
+            sp.vflip = (a1 & 0x2000u) != 0;
+            out->field_sprites.push_back(sp);
+        }
+    }
+
     // Boulders, save points, doors.
     void read_props() {
         for (const Block& b : blocks) {
@@ -932,6 +965,7 @@ void read_field_sprites(const FrameSnapshot& s, std::uint32_t layer_offset, Fiel
     heap.read_live_oam();
     heap.read_actors();
     heap.read_props();
+    heap.read_pickups();
     heap.read_gate_numbers();
 }
 

@@ -71,7 +71,7 @@ the 2D fallback (`V`).
 | --- | --- |
 | `src/gba/FrameSnapshot.h` | Plain per-frame machine state consumed by all downstream stages. |
 | `src/gba/Decode.h`, `src/gba/Decode.cpp` | Mode 0 BG layers, blend state, 128 OAM sprites -> `Scene`; sprite roles (priority 0 UI vs field actors); `looks_like_field()`. |
-| `src/gba/FieldMemory.h`, `src/gba/FieldMemory.cpp` | Structural EWRAM/IWRAM discovery: layer objects (`0x2030` stride), 256×256-bit walk map, `Player*` singleton and motion state, off-screen actors, projectiles, and beams. |
+| `src/gba/FieldMemory.h`, `src/gba/FieldMemory.cpp` | Structural EWRAM/IWRAM discovery: layer objects (`0x2030` stride), 256×256-bit walk map, `Player*` singleton and motion state, off-screen actors and pickups, projectiles, and beams. |
 | `src/gba/FieldChunks.h`, `src/gba/FieldChunks.cpp` | Raw and bit-LZ 32×32 ROM map chunks; sprite frame records. |
 | `src/gba/FieldAreas.h`, `src/gba/FieldAreas.cpp` | ROM area table (`0x38` stride), `FieldMap` structs, exits, static walk/blast maps, animated tiles, tileset manifests, 1-hop outdoor neighbours. |
 | `src/gba/SeamFit.h`, `src/gba/SeamFit.cpp` | Aligns stitched outdoor borders up to 3 cells off exit offsets using painted edges. |
@@ -127,7 +127,7 @@ the 2D fallback (`V`).
 | `src/render/DayCycle.h`, `src/render/DayCycle.cpp`, `src/render/WindowLamp.h`, `src/render/RendererWeather.cpp` | Outdoor clock lighting, shadows, night window lamps, storm/rain/sandstorm/snow effects. |
 | `src/render/DistantVista.h`, `src/render/DistantVista.cpp`, `src/render/DistantVistaMesh.h`, `src/render/DistantVistaMesh.cpp`, `src/render/DistantVistaCity.cpp`, `src/render/ParallaxRelief.h`, `src/render/ParallaxRelief.cpp`, `src/render/SpaceBackdrop.h`, `src/render/SpaceBackdrop.cpp`, `src/render/RendererBelow.cpp` | Distant 3D city/valley/canyon vistas, tiled parallax relief, space backdrop, and cross-seam vista sharing. |
 | `src/render/AutoCamera.h`, `src/render/AutoCamera.cpp`, `src/render/EdgeFollow.h`, `src/render/DialogueBox.h`, `src/render/DialogueBox.cpp` | Automatic follow camera, cross-seam camera follow, modernized dialogue boxes and shout shake. |
-| `src/render/RendererPicture.cpp` | Cutscenes of painted layers with their figures as models. |
+| `src/render/RendererPicture.cpp`, `src/render/PictureMask.h` | Cutscene layers, silhouette matching, animated models and dialogue. |
 | `src/render/RendererArea.cpp`, `src/render/RendererCatalog.cpp`, `src/render/AreaView.h`, `src/render/ModelOrbit.h`, `src/render/ModelOrbit.cpp`, `src/render/RendererDebug.cpp` | Headless whole-area renders (`--area-render`), whole maps for the catalog and the audit, a model seen from all round, atlas/map/height debug dumps, `F6` asset dumps. |
 
 ## Assets (`src/assets/`, `assets/`)

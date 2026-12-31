@@ -12,7 +12,35 @@ std::uint16_t read16(const std::uint8_t* p) {
 constexpr int kObjCharBase = 0x10000;  // OBJ tiles always start at 0x06010000
 constexpr int kObjPalette = 0x200;     // BG palette first, OBJ palette second
 
+// A title card can retain the field heap and an actor behind a single opaque tile.
+bool opaque_card(const FrameSnapshot& s, const Scene& scene) {
+    const BgLayer* card = nullptr;
+    for (const auto& layer : scene.layers) {
+        if (!layer.enabled || !layer.filled) continue;
+        if (card || layer.blended || layer.scroll_x || layer.scroll_y || layer.priority >= 2) return false;
+        card = &layer;
+    }
+    if (!card || !card->entries.front()) return false;
+    const auto tile = card->entries.front();
+    for (int y = 0; y < kScreenHeight / 8; ++y) {
+        for (int x = 0; x < kScreenWidth / 8; ++x) {
+            if (card->entries[y * kMapTiles + x] != tile) return false;
+        }
+    }
+    for (int y = 0; y < 8; ++y) {
+        for (int x = 0; x < 8; ++x) {
+            if (!bg_tile_pixel_opaque(s.vram.data(), card->char_base, card->color256, tile, x, y)) return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
+
+bool solid_frame(const std::uint32_t* pixels) {
+    return pixels && std::all_of(pixels + 1, pixels + kScreenWidth * kScreenHeight,
+                                 [pixels](std::uint32_t c) { return ((c ^ *pixels) & 0xFFFFFFu) == 0; });
+}
 
 bool looks_like_field(const FrameSnapshot& s) {
     if ((s.dispcnt & 7u) != 0) return false;               // mode 0
@@ -143,6 +171,7 @@ Scene decode_scene(const FrameSnapshot& s) {
         }
         scene.sprites.push_back(sp);
     }
+    if (scene.field && opaque_card(s, scene)) scene.field = false;
     return scene;
 }
 

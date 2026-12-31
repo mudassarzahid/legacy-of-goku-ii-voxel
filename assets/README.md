@@ -17,7 +17,8 @@ models). Earlier entries win for `sprite`, `actor`, and `prop` collisions.
 | Directive | Syntax and effect |
 | --- | --- |
 | `tile` | `tile <sig> role=ground\|wall\|void\|auto` and/or `lit=<sig>` — override height-model role, or swap a baked 2D ground shadow tile for its sunlit twin. |
-| `sprite` | `sprite <sig> model=<path.vox> \| energy=<name> [facing=south\|north\|east\|west\|<deg>] [scale=<px/vox>] [offset=x,y,z] [ground=<px>] [solid=1]` — replace a sprite frame (lazily loaded). `ground=` marks a flat pad lifting walkers; `solid=1` separates overlapping walker meshes. |
+| `picture` | `picture <mask-sig> [alt=<sig>,...] model=<path.vox> origin=x,y,depth [frames=...] [ticks=N] [scale=...]` draws one part of a sprite-free scene. Match a stationary BG by its black RGBA opacity mask within occupied tile bounds. Place parts in screen pixels from that centre, back to front. Positive depth groups are backlit. |
+| `sprite` | `sprite <sig> model=<path.vox> \| energy=<name> [facing=south\|north\|east\|west\|<deg>] [scale=<px/vox>] [menu=<inventory.vox>] [offset=x,y,z] [ground=<px>] [solid=1]` — replace a sprite frame (lazily loaded). `ground=` marks a flat pad lifting walkers; `solid=1` separates overlapping walker meshes. |
 | `actor` | `actor <cid>:<anim>:<dir>:<frame> model=<path.vox> \| energy=<name> [facing=...] [scale=...] [offset=...] [ground=<px>] [solid=1]` — bind a ROM `CharacterDef` slot directly from EWRAM (checked before `sprite`, surviving hit-flashes). |
 | `energy` | `energy <folder>[/<prefix>] shape=beam\|coil\|bolt\|ball\|dart\|blade\|star\|burst\|ring\|shock\|spark [glow=r,g,b] [core=r,g,b] [coil=r,g,b] [smoke=r,g,b] [size=<x>] [light=<px>]` — procedural energy attack style (`assets/packs/characters/energy.ini`); all shapes except `spark` replace the `.vox` mesh. |
 | `aura` | `aura <hero> [glow=r,g,b] [core=r,g,b] [coil=r,g,b] [smoke=r,g,b] [size=<x>] [light=<px>]` — transformation flames for `<hero>` while playing `transform_` poses. |
@@ -51,6 +52,7 @@ Offsets are in tiles relative to the foot (`anchor + foot`) unless noted:
 | `solid=1` / `ground=<px>` | Separate overlapping walker meshes without altering guest collision / flat pad lifting walkers |
 | `blocked=1` / `open_back=N` / `exclusive=1\|2` | Require blocked foot / require open cell at `(0, -N)` / skip if foot (`1`) or anchor (`2`) lies inside an earlier prop's clear box |
 | `screen=x0,y0,x1,y1,x,y,z[;...]` / `overlay=bgs,x0,y0,x1,y1,x,y,z` | Hang live animated map pixels (`x0..x1, y0..y1` px from anchor) at `(x, y, z)` from foot (`screen` includes sprites; `overlay` takes BG digit mask such as `23`, no sprites; mutually exclusive) |
+| `clear_light=x0,y0,x1,y1` | Suppress only the blended tiles in this inclusive box relative to the foot, preserving the underlying floor. |
 | `glow=r,g,b,reach,up[,east,south]` / `light_z=<px>` | Local lamp point light / vertical light-plane Z offset from anchor north edge |
 | `jet=dx,dy,height,reach` | South-facing fountain water jet from 2-column water strip at `(dx, dy)` |
 | `windows=idx\|lo-hi,...` | Palette indices (1–255) that emit warm lamplight and ground spill at night |
