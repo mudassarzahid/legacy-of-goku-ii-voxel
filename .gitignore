@@ -1,0 +1,48 @@
+# Build output
+build/
+build-*/
+dist/
+release-stage/
+out/
+.cache/
+compile_commands.json
+
+# Local game data
+roms/*
+!roms/README.md
+bios/
+saves/
+*.gba
+*.GBA
+*.bin
+*.sav
+*.ss
+*.srm
+*.fla
+*.state
+*.state[0-9]
+
+# Probe / capture artifacts
+probe-out/
+captures/
+# Replay sessions (save states and the game's own save data)
+replays/
+keybinds.ini
+
+*.ppm
+*.rgb
+
+# Editor / OS noise
+.DS_Store
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Local asset dumps and symlinks to data directories
+/assets/dump
+/bios
+/saves
+/captures

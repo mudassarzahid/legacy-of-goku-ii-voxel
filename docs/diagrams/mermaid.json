@@ -1,0 +1,21 @@
+{
+  "theme": "base",
+  "htmlLabels": false,
+  "flowchart": {
+    "htmlLabels": false,
+    "wrappingWidth": 260,
+    "curve": "basis",
+    "nodeSpacing": 34,
+    "rankSpacing": 44
+  },
+  "themeVariables": {
+    "fontFamily": "Helvetica, Arial, sans-serif",
+    "fontSize": "13px",
+    "primaryColor": "#1e293b",
+    "primaryTextColor": "#f8fafc",
+    "primaryBorderColor": "#475569",
+    "lineColor": "#64748b",
+    "edgeLabelBackground": "#1e293b",
+    "tertiaryTextColor": "#e2e8f0"
+  }
+}

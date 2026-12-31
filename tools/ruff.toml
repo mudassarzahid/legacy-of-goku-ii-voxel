@@ -1,0 +1,7 @@
+# Ruff config for the Python under tools/ (picked up by `tools/check.py` if ruff is installed).
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = ["F", "B", "E711", "E712", "E722"]
+ignore = ["B023"]

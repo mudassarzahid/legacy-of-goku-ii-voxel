@@ -1,0 +1,4 @@
+#!/bin/sh
+# Installed with `make hooks`; `git commit --no-verify` goes past it.
+python=$(command -v python3 || command -v python) || { echo "pre-commit: no Python"; exit 1; }
+"$python" tools/check.py --only hygiene && exec "$python" tools/regress/regress.py

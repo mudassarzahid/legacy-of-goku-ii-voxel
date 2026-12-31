@@ -1,0 +1,23 @@
+# Optional clang-tidy config (automatically used by `tools/check.py` if clang-tidy is installed).
+# Clang Static Analyzer runs natively via `clang++ --analyze` in `tools/check.py`, so
+# `clang-analyzer-*` is omitted here to avoid running static analysis twice.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-command-processor,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-misplaced-widening-cast,
+  -bugprone-narrowing-conversions,
+  -bugprone-signed-bitwise,
+  -bugprone-signed-char-misuse,
+  -bugprone-switch-missing-default-case,
+  -bugprone-unchecked-string-to-number-conversion,
+  -bugprone-branch-clone,
+  misc-unused-alias-decls,
+  misc-unused-using-decls,
+  misc-redundant-expression,
+  readability-redundant-control-flow
+WarningsAsErrors: ''
+HeaderFilterRegex: '^.*/src/.*\.h$'

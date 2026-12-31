@@ -1,0 +1,48 @@
+flowchart TD
+    subgraph Host["Host Boundary (src/host/)"]
+        direction LR
+        MGBA("`**MgbaHost** (src/host/mgba)
+runFrame() · GBA · audio · saves · input`")
+        LOG("`**GuestLog / ReplayRecorder**
+op stream · checkpoints · --replay`")
+        MGBA <--> LOG
+    end
+
+    SNAP(["`**FrameSnapshot**
+VRAM · OAM · PRAM · IWRAM · EWRAM · IO · ROM`"])
+
+    subgraph Core["Host-Agnostic Presentation Stack (no mGBA or SDL)"]
+        direction TB
+        GBA("`**Scene Decoding & Discovery** (src/gba)
+Decode · FieldMemory · FieldChunks · FieldAreas · FieldPalette`")
+        WORLD("`**WorldMap** (src/scene)
+unwrapped camera · ROM/chunk/VRAM cache · walk map · edge fill`")
+        HEIGHT("`**HeightModel** (src/voxel)
+regions · cliff votes · slopes · passes · walk-map objects & trees`")
+        MESH("`**Meshing** (src/voxel)
+Terrain & relief · TreeModel · 2D-SDF CliffMesh · DomeMesh`")
+        RENDER("`**OpenGL 3.2 Renderer** (src/render)
+shadows · sky/day cycle · terrain · cliffs · props · actors · water/rain · HUD`")
+        PACK("`**AssetPack** (src/assets · assets/)
+hot-reloaded .ini · .vox · unfaded signatures`")
+
+        GBA --> WORLD --> HEIGHT --> MESH --> RENDER
+        PACK -.-> HEIGHT
+        PACK -.-> MESH
+        PACK -.-> RENDER
+    end
+
+    MGBA -->|"after every frame"| SNAP
+    SNAP --> GBA
+
+    style Host fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#e2e8f0
+    style Core fill:#0f172a,stroke:#34d399,stroke-width:1.5px,color:#e2e8f0
+    style MGBA fill:#1e3a5f,stroke:#38bdf8,stroke-width:1.5px,color:#f8fafc
+    style LOG fill:#1e293b,stroke:#64748b,stroke-width:1.5px,color:#e2e8f0
+    style SNAP fill:#312e81,stroke:#818cf8,stroke-width:1.5px,color:#f8fafc
+    style GBA fill:#1e293b,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
+    style WORLD fill:#1e293b,stroke:#34d399,stroke-width:1.5px,color:#f8fafc
+    style HEIGHT fill:#1e293b,stroke:#fbbf24,stroke-width:1.5px,color:#f8fafc
+    style MESH fill:#1e293b,stroke:#fbbf24,stroke-width:1.5px,color:#f8fafc
+    style RENDER fill:#14532d,stroke:#4ade80,stroke-width:1.5px,color:#f8fafc
+    style PACK fill:#3b1f2b,stroke:#f472b6,stroke-width:1.5px,color:#f8fafc

@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>What this commit changes</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d5da, #3a3a40); --soft: light-dark(#f2f2f5, #232327); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; height: 100vh; display: grid; grid-template: auto 1fr / 240px 1fr; }
+  header { grid-column: 1 / 3; display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  header b { margin-right: auto; }
+  button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); cursor: pointer; }
+  kbd { opacity: .6; font: 11px ui-monospace, monospace; margin-left: 4px; }
+  nav { overflow: auto; border-right: 1px solid var(--line); }
+  nav a { display: flex; justify-content: space-between; padding: 4px 12px; cursor: pointer; }
+  nav a.on { background: var(--soft); font-weight: 600; }
+  nav a.ok::after { content: "✓"; color: #2a9d4a; }
+  nav a.fix::after { content: "✗"; color: #d3423a; }
+  main { overflow: auto; padding: 12px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .pair.flip { grid-template-columns: 1fr; }
+  .pair.flip figure:not(.shown) { display: none; }
+  figure { margin: 0; }
+  figcaption { opacity: .6; font-size: 12px; }
+  img { width: 100%; max-height: 78vh; object-fit: contain; object-position: left top; image-rendering: pixelated; background: #000; }
+  input { font: inherit; width: 100%; padding: 6px; margin-bottom: 12px; }
+</style>
+<header>
+  <b id="title"></b>
+  <button onclick="decide('ok')">Accept<kbd>A</kbd></button>
+  <button onclick="decide('fix')">Needs a fix<kbd>X</kbd></button>
+  <button onclick="flip()">Flip before / after<kbd>Space</kbd></button>
+  <button onclick="all()">Accept all<kbd>Shift A</kbd></button>
+  <button onclick="finish()">Finish<kbd>Enter</kbd></button>
+</header>
+<nav id="list"></nav>
+<main id="view"></main>
+<script>
+const changes = /*CHANGES*/[];
+const say = {}, notes = {};
+let at = 0, flipping = false, side = 0;
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+function show() {
+  const c = changes[at], left = changes.filter(x => !say[x.name]).length;
+  title.textContent = `${changes.length} pictures changed, ${left} to look at`;
+  list.replaceChildren(...changes.map((x, i) => el('a', {textContent: x.name, className: `${say[x.name] || ''} ${i === at ? 'on' : ''}`,
+                                                         onclick: () => go(i)})));
+  list.children[at].scrollIntoView({block: 'nearest'});
+  const parts = [];
+  if (say[c.name] === 'fix') {
+    parts.push(el('input', {id: 'note', placeholder: 'What is wrong? (optional)', value: notes[c.name] || '',
+                            oninput: e => { notes[c.name] = e.target.value; }}));
+  }
+  if (c.note) parts.push(el('p', {textContent: `This picture is ${c.note}.`}), el('img', {src: `${c.name}-whole.png`}));
+  for (let i = 1; i <= c.views; i++) {  // the close-ups first, the whole picture last
+    const n = i % c.views;
+    parts.push(el('div', {className: `pair ${flipping ? 'flip' : ''}`}, ...['before', 'after'].map((s, k) =>
+      el('figure', {className: k === side ? 'shown' : ''}, el('figcaption', {textContent: `${n ? 'close-up ' + n : 'whole'}, ${s}`}),
+         el('img', {src: `${c.name}-${n}-${s}.png`})))));
+  }
+  view.replaceChildren(...parts);
+}
+function go(i) { at = Math.max(0, Math.min(changes.length - 1, i)); view.scrollTop = 0; show(); }
+function flip() { side = flipping ? 1 - side : 1; flipping = true; show(); }
+function decide(what) {
+  say[changes[at].name] = what;
+  if (what === 'fix') { show(); document.getElementById('note').focus(); return; }
+  const next = changes.findIndex(c => !say[c.name]);
+  next < 0 ? show() : go(next);
+}
+function all() { for (const c of changes) say[c.name] ||= 'ok'; show(); }
+async function finish() {
+  const open = changes.findIndex(c => !say[c.name]);
+  if (open >= 0) { go(open); return; }
+  const fix = Object.fromEntries(changes.filter(c => say[c.name] === 'fix').map(c => [c.name, notes[c.name] || '']));
+  await fetch('/TOKEN', {method: 'POST', body: JSON.stringify(fix)});
+  document.body.textContent = Object.keys(fix).length ? 'Not committed. The list is in .cache/regress/to-fix.txt.' : 'Accepted. You can close this page.';
+}
+addEventListener('keydown', e => {
+  if (e.target.id === 'note' && e.key !== 'Enter' && e.key !== 'Escape') return;
+  const act = {ArrowRight: () => go(at + 1), ArrowDown: () => go(at + 1), ArrowLeft: () => go(at - 1), ArrowUp: () => go(at - 1), ' ': flip,
+               a: () => decide('ok'), A: all, x: () => decide('fix'), Enter: finish, Escape: () => document.activeElement.blur()}[e.key];
+  if (act && !e.metaKey && !e.ctrlKey) { e.preventDefault(); act(); }
+});
+show();
+</script>
